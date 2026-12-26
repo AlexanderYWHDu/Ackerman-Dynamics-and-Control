@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open the address shown in the terminal (http://localhost:5173 by default). `npm run build` generates the static site, and `npm test` tests the simulator and search code.
+Open the address shown in the terminal (http://localhost:5173 by default). `npm run build` generates the static site, and `npm test` tests the simulator, game, SLAM and search code.
 
 ## Add content
 
@@ -32,7 +32,8 @@ Write inline math as `$...$` and display math as `$$...$$`. Pushing to `main` up
 | `docs/planning/` | Path planning |
 | `docs/reference/` | Notation and references |
 | `docs/game.md` | Racing game, driven by keyboard or by player code |
-| `docs/.vitepress/sim/` | Simulator and game physics, rules and opponents (plain JS, tested) |
+| `docs/.vitepress/sim/` | Simulator, game and home page algorithms: physics, race rules, scan matching, pose graph, Hybrid A* (plain JS, tested) |
+| `docs/.vitepress/home/` | Home page drawing: the title map and the four chapter figures |
 | `docs/.vitepress/game/` | Game drawing, saved laps and code runner |
 | `docs/.vitepress/components/` | Interactive page components |
 | `docs/.vitepress/search.js` | Search tokenizer |

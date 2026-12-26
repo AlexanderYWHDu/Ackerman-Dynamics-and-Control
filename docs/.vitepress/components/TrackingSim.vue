@@ -122,7 +122,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 <template>
   <div class="sim">
     <canvas ref="canvas" role="img" aria-label="Top view of the car following a figure-eight path" />
-    <p class="legend">Dashed: reference path. Blue: rear-axle trail. Red dot: controller target point.</p>
+    <p class="legend">Dashed: reference path. Green: rear-axle trail. Red dot: controller target point.</p>
     <dl class="stats">
       <div><dt>Rear cross-track error</dt><dd>{{ stats.rear.toFixed(1) }} cm</dd></div>
       <div><dt>Front cross-track error</dt><dd>{{ stats.front.toFixed(1) }} cm</dd></div>

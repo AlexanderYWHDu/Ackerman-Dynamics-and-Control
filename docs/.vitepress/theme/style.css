@@ -1,2 +1,89 @@
+/* Colors of an occupancy grid map: unknown, free and occupied space, lidar red and trajectory green */
+:root {
+  --map-unknown: #b4babd;
+  --map-free: #f3f5f4;
+  --map-wall: #14181b;
+  --map-laser: #e02f25;
+  --map-path: #0b8259;
+  --map-muted: #51595e;
+
+  --font-heading: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+
+  --vp-c-bg: #fcfdfc;
+  --vp-c-bg-alt: #eff2f1;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: #edf0ef;
+  --vp-c-divider: #d3d9d8;
+  --vp-c-gutter: #d3d9d8;
+  --vp-c-text-1: #14181b;
+  --vp-c-text-2: #51595e;
+  --vp-c-text-3: #7c868b;
+
+  --vp-c-brand-1: #08704c;
+  --vp-c-brand-2: #0b8259;
+  --vp-c-brand-3: #0b8259;
+  --vp-c-brand-soft: rgba(11, 130, 89, 0.14);
+  --vp-button-brand-bg: #d62b21;
+  --vp-button-brand-hover-bg: #b8221a;
+  --vp-button-brand-active-bg: #9c1b14;
+  --vp-button-brand-text: #ffffff;
+}
+
+.dark {
+  --map-unknown: #1a2022;
+  --map-free: #374247;
+  --map-wall: #e9eeec;
+  --map-laser: #ff6457;
+  --map-path: #4fc99a;
+  --map-muted: #b3bdc0;
+
+  --vp-c-bg: #14181a;
+  --vp-c-bg-alt: #0f1213;
+  --vp-c-bg-elv: #1d2326;
+  --vp-c-bg-soft: #1f2629;
+  --vp-c-divider: #323b3f;
+  --vp-c-gutter: #0a0c0d;
+  --vp-c-text-1: #e9eeec;
+  --vp-c-text-2: #a7b1b4;
+  --vp-c-text-3: #7b868a;
+
+  --vp-c-brand-1: #5bd0a3;
+  --vp-c-brand-2: #82ddba;
+  --vp-c-brand-3: #0b8259;
+  --vp-c-brand-soft: rgba(79, 201, 154, 0.16);
+}
+
+.vp-doc :is(h1, h2, h3, h4), .VPNavBarTitle .title, .VPSidebarItem.level-0 > .item > .text, .outline-title, .VPDocFooter .title {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.vp-doc h1 { font-size: 40px; line-height: 1.15; }
+.vp-doc h2 { font-size: 30px; line-height: 1.2; }
+.vp-doc h3 { font-size: 23px; line-height: 1.25; }
+.vp-doc h4 { font-size: 19px; }
+.VPNavBarTitle .title { font-size: 23px; }
+.VPSidebarItem.level-0 > .item > .text { font-size: 18px; }
+.VPDocAsideOutline .content .outline-title, .VPDocFooter .title { font-size: 17px; }
+
+/* The outline marks the current section with a car that drives along the list. The dashed line is its lane. */
+.VPDocAsideOutline .content {
+  padding-left: 24px;
+  border-left: 0;
+  background: repeating-linear-gradient(var(--vp-c-text-3) 0 7px, transparent 7px 14px) 8px 0 / 2px 100% no-repeat;
+}
+.VPDocAsideOutline .outline-marker {
+  left: 1px;
+  width: 16px;
+  height: 26px;
+  margin-top: -4px;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 26'%3E%3Cg fill='%2314181b' stroke='%23fff' stroke-width='.8'%3E%3Crect x='.6' y='4' width='3.4' height='6.4'/%3E%3Crect x='12' y='4' width='3.4' height='6.4'/%3E%3Crect x='.6' y='16' width='3.4' height='6.4'/%3E%3Crect x='12' y='16' width='3.4' height='6.4'/%3E%3C/g%3E%3Crect x='2.6' y='1' width='10.8' height='24' rx='3' fill='%23e02f25'/%3E%3Crect x='4.4' y='14.6' width='7.2' height='4' rx='1' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: top 0.6s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.25s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .VPDocAsideOutline .outline-marker { transition: none; }
+}
+
 /* Long equations scroll sideways on narrow screens instead of widening the page */
 mjx-container[display='true'] { min-width: 0 !important; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }

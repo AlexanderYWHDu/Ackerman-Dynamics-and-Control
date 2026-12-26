@@ -392,7 +392,7 @@ watch(output, () => { if (log.value) log.value.scrollTop = 0 })
 <style scoped>
 .game { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px 24px; max-width: 1480px; margin: 0 auto; padding: 24px 24px 64px; }
 header { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; }
-h1 { font-size: 26px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+h1 { font-family: var(--font-heading); font-size: 36px; font-weight: 600; line-height: 1.2; }
 header p { color: var(--vp-c-text-2); }
 .tracks { display: flex; gap: 4px; margin-left: auto; }
 
