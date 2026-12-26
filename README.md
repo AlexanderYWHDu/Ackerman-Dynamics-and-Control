@@ -31,6 +31,8 @@ Write inline math as `$...$` and display math as `$$...$$`. Pushing to `main` up
 | `docs/slam/` | Odometry, state estimation and SLAM |
 | `docs/planning/` | Path planning |
 | `docs/reference/` | Notation and references |
-| `docs/.vitepress/sim/` | Simulator core (plain JS, tested) |
+| `docs/game.md` | Racing game, driven by keyboard or by player code |
+| `docs/.vitepress/sim/` | Simulator and game physics, rules and opponents (plain JS, tested) |
+| `docs/.vitepress/game/` | Game drawing, saved laps and code runner |
 | `docs/.vitepress/components/` | Interactive page components |
 | `docs/.vitepress/search.js` | Search tokenizer |

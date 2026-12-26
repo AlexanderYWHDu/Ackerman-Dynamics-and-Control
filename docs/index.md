@@ -11,6 +11,9 @@ hero:
     - theme: alt
       text: Open the simulator
       link: /control/simulator
+    - theme: alt
+      text: Play the racing game
+      link: /game
 features:
   - title: Modeling
     details: Steering geometry, the bicycle model, tire slip and understeer.

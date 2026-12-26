@@ -9,6 +9,14 @@
     "test": "node --test tests/*.test.js"
   },
   "devDependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
+    "acorn": "^8.19.2",
+    "codemirror": "^6.0.2",
     "markdown-it-mathjax3": "^4.3.2",
     "vitepress": "^1.6.4"
   }

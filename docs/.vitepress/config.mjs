@@ -11,7 +11,8 @@ export default defineConfig({
       { text: 'Modeling', link: '/modeling/kinematics', activeMatch: '/modeling/' },
       { text: 'Control', link: '/control/tracking', activeMatch: '/control/' },
       { text: 'Planning', link: '/planning/', activeMatch: '/planning/' },
-      { text: 'SLAM', link: '/slam/state-estimation', activeMatch: '/slam/' }
+      { text: 'SLAM', link: '/slam/state-estimation', activeMatch: '/slam/' },
+      { text: 'Game', link: '/game' }
     ],
     sidebar: [
       { text: 'Modeling', items: [
