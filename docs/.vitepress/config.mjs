@@ -5,6 +5,7 @@ export default defineConfig({
   lang: 'en-US',
   title: 'Ackermann Car Notes',
   description: 'Dynamics, control, planning and SLAM for Ackermann-steered cars, with full derivations',
+  cleanUrls: true,
   markdown: { math: true },
   themeConfig: {
     nav: [
