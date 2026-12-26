@@ -75,12 +75,13 @@ function draw() {
   trail.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)))
   c.stroke()
 
+  drawCar(c, color('--vp-c-text-1'), color('--vp-c-bg'), px)
+
+  // Stanley 的目标点在前轴附近，画在车身之后才不会被遮住
   c.fillStyle = color('--vp-c-danger-1')
   c.beginPath()
   c.arc(state.target.x, state.target.y, 4 * px, 0, 2 * Math.PI)
   c.fill()
-
-  drawCar(c, color('--vp-c-text-1'), color('--vp-c-bg'), px)
 }
 
 function drawCar(c, ink, fill, px) {

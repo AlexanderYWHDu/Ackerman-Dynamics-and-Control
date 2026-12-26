@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { miniSearch } from './search.js'
 
 export default defineConfig({
   lang: 'zh-CN',
@@ -32,7 +33,7 @@ export default defineConfig({
         { text: '参考资料', link: '/reference/resources' }
       ] }
     ],
-    search: { provider: 'local', options: { translations: {
+    search: { provider: 'local', options: { miniSearch, translations: {
       button: { buttonText: '搜索', buttonAriaLabel: '搜索' },
       modal: {
         noResultsText: '没有找到结果', resetButtonTitle: '清除',
