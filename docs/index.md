@@ -1,27 +1,27 @@
 ---
 layout: home
 hero:
-  name: 阿克曼小车
-  text: 从模型到自主行驶
-  tagline: 整理运动学、动力学、控制、规划与 SLAM 的推导和实践笔记
+  name: Ackermann Car
+  text: From models to autonomous driving
+  tagline: Kinematics, dynamics, control, planning and SLAM, derived step by step from first principles
   actions:
     - theme: brand
-      text: 从运动学开始
+      text: Start with kinematics
       link: /modeling/kinematics
     - theme: alt
-      text: 打开跟踪仿真
+      text: Open the simulator
       link: /control/simulator
 features:
-  - title: 建模
-    details: 转向几何、自行车模型、轮胎侧偏与不足转向。
+  - title: Modeling
+    details: Steering geometry, the bicycle model, tire slip and understeer.
     link: /modeling/kinematics
-  - title: 控制
-    details: PID、Pure Pursuit、Stanley、LQR 与 MPC。
+  - title: Control
+    details: PID, Pure Pursuit, Stanley, LQR and MPC, with their stability limits.
     link: /control/tracking
-  - title: 规划
-    details: Dubins、Reeds–Shepp、Hybrid A* 与速度规划。
+  - title: Planning
+    details: Dubins, Reeds–Shepp, Hybrid A*, Frenet frames and speed profiles.
     link: /planning/
-  - title: 定位与 SLAM
-    details: 轮速里程计、EKF 融合、激光匹配与图优化。
+  - title: Localization and SLAM
+    details: Odometry, the EKF, scan matching and pose graph optimization.
     link: /slam/state-estimation
 ---

@@ -1,2 +1,2 @@
-/* 长公式在窄屏上横向滚动，而不是撑宽页面 */
-mjx-container[display='true'] { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+/* Long equations scroll sideways on narrow screens instead of widening the page */
+mjx-container[display='true'] { min-width: 0 !important; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }

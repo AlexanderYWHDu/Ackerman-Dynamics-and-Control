@@ -55,7 +55,7 @@ function draw() {
   const scale = Math.min(w / 7.2, h / 4)
   c.setTransform(dpr, 0, 0, dpr, 0, 0)
   c.clearRect(0, 0, w, h)
-  // 切换到以米为单位、y 轴向上的世界坐标
+  // Switch to world coordinates in meters with y pointing up
   c.translate(w / 2, h / 2)
   c.scale(scale, -scale)
   const px = 1 / scale
@@ -77,7 +77,7 @@ function draw() {
 
   drawCar(c, color('--vp-c-text-1'), color('--vp-c-bg'), px)
 
-  // Stanley 的目标点在前轴附近，画在车身之后才不会被遮住
+  // Drawn after the car, because Stanley's target point lies under the car body
   c.fillStyle = color('--vp-c-danger-1')
   c.beginPath()
   c.arc(state.target.x, state.target.y, 4 * px, 0, 2 * Math.PI)
@@ -97,7 +97,7 @@ function drawCar(c, ink, fill, px) {
   c.fill()
   c.stroke()
   c.fillStyle = ink
-  // 左右前轮按阿克曼几何分别计算转角；y 为车轮的横向位置
+  // Each front wheel gets its own Ackermann angle; y is the lateral wheel position
   const t = Math.tan(state.delta)
   for (const y of [-W / 2, W / 2]) {
     for (const [x, a] of [[0, 0], [L, Math.atan((L * t) / (L - y * t))]]) {
@@ -121,36 +121,36 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 
 <template>
   <div class="sim">
-    <canvas ref="canvas" role="img" aria-label="小车沿 8 字路径行驶的俯视图" />
-    <p class="legend">虚线：参考路径　蓝线：后轴轨迹　红点：控制器目标点</p>
+    <canvas ref="canvas" role="img" aria-label="Top view of the car following a figure-eight path" />
+    <p class="legend">Dashed: reference path. Blue: rear-axle trail. Red dot: controller target point.</p>
     <dl class="stats">
-      <div><dt>后轴横向误差</dt><dd>{{ stats.rear.toFixed(1) }} cm</dd></div>
-      <div><dt>前轴横向误差</dt><dd>{{ stats.front.toFixed(1) }} cm</dd></div>
-      <div><dt>前轮转角</dt><dd>{{ stats.delta.toFixed(1) }}°</dd></div>
+      <div><dt>Rear cross-track error</dt><dd>{{ stats.rear.toFixed(1) }} cm</dd></div>
+      <div><dt>Front cross-track error</dt><dd>{{ stats.front.toFixed(1) }} cm</dd></div>
+      <div><dt>Steering angle</dt><dd>{{ stats.delta.toFixed(1) }}°</dd></div>
     </dl>
     <div class="controls">
-      <label>控制器
+      <label>Controller
         <select v-model="params.method">
           <option value="pp">Pure Pursuit</option>
           <option value="stanley">Stanley</option>
         </select>
       </label>
-      <label>速度 {{ params.v.toFixed(1) }} m/s
+      <label>Speed {{ params.v.toFixed(1) }} m/s
         <input v-model.number="params.v" type="range" min="0.2" max="3" step="0.1">
       </label>
-      <label v-if="params.method === 'pp'">前视距离 {{ params.lookahead.toFixed(2) }} m
+      <label v-if="params.method === 'pp'">Lookahead {{ params.lookahead.toFixed(2) }} m
         <input v-model.number="params.lookahead" type="range" min="0.1" max="1.5" step="0.05">
       </label>
-      <label v-else>增益 k {{ params.k.toFixed(1) }}
+      <label v-else>Gain k {{ params.k.toFixed(1) }}
         <input v-model.number="params.k" type="range" min="0.2" max="10" step="0.2">
       </label>
-      <label>舵机时间常数 {{ params.tau.toFixed(2) }} s
+      <label>Steering time constant {{ params.tau.toFixed(2) }} s
         <input v-model.number="params.tau" type="range" min="0" max="0.5" step="0.02">
       </label>
     </div>
     <div class="buttons">
-      <button type="button" @click="running = !running">{{ running ? '暂停' : '运行' }}</button>
-      <button type="button" @click="reset">重新开始</button>
+      <button type="button" @click="running = !running">{{ running ? 'Pause' : 'Run' }}</button>
+      <button type="button" @click="reset">Restart</button>
     </div>
   </div>
 </template>

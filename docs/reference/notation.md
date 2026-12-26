@@ -1,21 +1,50 @@
-# 符号约定
+# Notation
 
-全站统一使用下面的约定。对照其他资料时先检查符号方向，侧偏角和横向误差的正负号尤其容易不同。
+All pages use the conventions below. When comparing with other sources, check the signs first. Slip angle and cross-track error are the most likely to differ.
 
-- 车体坐标系：$x$ 向前，$y$ 向左，$z$ 向上。
-- 角度逆时针为正，因此左转时 $\delta>0$、$r>0$。
-- 单位为 SI：m、rad、s、N。
+## Conventions
 
-| 符号 | 含义 | 单位 |
+- Body frame: $x$ forward, $y$ left, $z$ up.
+- Angles are positive counterclockwise, so $\delta>0$ and $r>0$ in a left turn.
+- SI units: m, rad, s, N.
+- Bold lowercase letters are vectors and uppercase letters are matrices. A dot is a time derivative, and a prime is a derivative with respect to distance unless stated otherwise.
+
+## Vehicle
+
+| Symbol | Meaning | Unit |
 | --- | --- | --- |
-| $x, y, \psi$ | 世界系位置与航向角 | m, rad |
-| $v$ | 后轴中心速度 | m/s |
-| $v_x, v_y$ | 质心速度在车体系的纵向、横向分量 | m/s |
-| $r=\dot\psi$ | 横摆角速度 | rad/s |
-| $\delta$ | 等效前轮转角 | rad |
-| $L=l_f+l_r$ | 轴距；质心到前、后轴的距离为 $l_f, l_r$ | m |
-| $W$ | 轮距（前轮两主销近似间距） | m |
-| $m, I_z$ | 质量、绕 $z$ 轴转动惯量 | kg, kg·m² |
-| $C_f, C_r$ | 前、后**整轴**侧偏刚度，取正值 | N/rad |
-| $\alpha_f, \alpha_r$ | 前、后轮侧偏角 | rad |
-| $\kappa$ | 路径曲率，左弯为正 | 1/m |
+| $x, y, \psi$ | Position and heading in the world frame | m, rad |
+| $v$ | Speed of the rear-axle center | m/s |
+| $v_c, \beta$ | Speed and sideslip angle of the CG | m/s, rad |
+| $v_x, v_y$ | Longitudinal and lateral CG velocity in the body frame | m/s |
+| $r=\dot\psi$ | Yaw rate | rad/s |
+| $\delta$ | Steering angle of the equivalent front wheel | rad |
+| $L=l_f+l_r$ | Wheelbase, with distances $l_f, l_r$ from the CG to the front and rear axles | m |
+| $W, W_r$ | Track width, approximately the distance between the front kingpins, and rear track width | m |
+| $m, I_z$ | Mass and yaw moment of inertia | kg, kg·m² |
+| $C_f, C_r$ | Cornering stiffness of the whole front and rear **axle**, positive | N/rad |
+| $\alpha_f, \alpha_r$ | Front and rear slip angles | rad |
+| $K_{us}$ | Understeer gradient | rad·s²/m |
+| $\kappa$ | Curvature, positive for a left turn | 1/m |
+
+## Tracking errors
+
+| Symbol | Meaning | Positive when |
+| --- | --- | --- |
+| $e$ | Stanley cross-track error at the front axle | The path is left of the car |
+| $\psi_e=\psi_{ref}-\psi$ | Stanley heading error | The path points left of the car |
+| $e_1$ | LQR lateral error at the CG | The car is left of the path |
+| $e_2=\psi-\psi_{ref}$ | LQR heading error | The car points left of the path |
+
+## Symbols with several meanings
+
+Some letters are standard in more than one field. Their meaning depends on the page.
+
+| Symbol | Meanings |
+| --- | --- |
+| $R$ | Turning radius, rotation matrix, LQR input weight, measurement noise covariance |
+| $K$ | LQR feedback gain, Kalman gain |
+| $P$ | Riccati solution, state covariance |
+| $H$ | Hamiltonian, QP Hessian, measurement Jacobian, Gauss–Newton matrix |
+| $\alpha$ | Goal-point angle in Pure Pursuit, tire slip angle |
+| $s$ | Distance along a path, Laplace variable |

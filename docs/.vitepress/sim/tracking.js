@@ -1,4 +1,4 @@
-// 路径跟踪仿真核心，不依赖浏览器。符号约定见 docs/reference/notation.md。
+// Path tracking simulator core, independent of the browser. Sign conventions: docs/reference/notation.md.
 
 export const CAR = { L: 0.3, W: 0.2, maxSteer: Math.PI / 6 }
 
@@ -6,7 +6,7 @@ export function wrapAngle(a) {
   return Math.atan2(Math.sin(a), Math.cos(a))
 }
 
-/** 闭合的 8 字路径，每点包含位置与切线方向。 */
+/** Closed figure-eight path. Each point has a position and a tangent direction. */
 export function figureEight(a = 3, b = 1.5, n = 1200) {
   return Array.from({ length: n }, (_, i) => {
     const t = (2 * Math.PI * i) / n
@@ -18,7 +18,7 @@ export function figureEight(a = 3, b = 1.5, n = 1200) {
   })
 }
 
-/** 只在 hint 附近搜索，避免在 8 字交叉点跳到另一支。 */
+/** Searches only near `hint` to avoid jumping to the other branch at the crossing. */
 export function nearestIndex(path, p, hint, window = 60) {
   let best = hint
   let bestD = Infinity
@@ -30,7 +30,7 @@ export function nearestIndex(path, p, hint, window = 60) {
   return best
 }
 
-/** 横向误差：路径在 p 左侧时为正。 */
+/** Cross-track error, positive when the path is to the left of p. */
 export function crossTrack(ref, p) {
   return -Math.sin(ref.psi) * (ref.x - p.x) + Math.cos(ref.psi) * (ref.y - p.y)
 }
@@ -59,7 +59,7 @@ export function stanley(path, s, frontIdx, v, k, ks = 0.1) {
 
 export function initialState(path) {
   const p = path[0]
-  // 从路径右侧 0.3 m 处出发，便于观察收敛过程
+  // Start 0.3 m to the right of the path to make the convergence visible
   return {
     x: p.x + 0.3 * Math.sin(p.psi), y: p.y - 0.3 * Math.cos(p.psi), psi: p.psi,
     delta: 0, rearIdx: 0, frontIdx: 0, t: 0, eRear: 0.3, eFront: 0.3, target: p

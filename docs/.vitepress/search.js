@@ -1,7 +1,8 @@
 /**
- * 连续汉字切成相邻两字一组，其余文字按空格和标点切分。
- * 建索引时 MiniSearch 会传入 field，此时保留词尾单字，供单字查询匹配。
- * VitePress 把函数源码发到浏览器执行，因此不能引用函数外的变量。
+ * Splits Chinese text into overlapping character pairs and other text at spaces and punctuation.
+ * MiniSearch passes `field` only when indexing. The last character is then kept as its own token
+ * so that single-character queries can match it.
+ * VitePress sends the function source to the browser, so it must not use outside variables.
  */
 function tokenize(text, field) {
   const tokens = []
@@ -19,6 +20,6 @@ function tokenize(text, field) {
 
 export const miniSearch = {
   options: { tokenize },
-  // 要求命中全部字组，否则搜“转弯半径”会带出所有含“半径”的段落
+  // Require every term to match, otherwise longer queries return loosely related sections
   searchOptions: { combineWith: 'AND' }
 }

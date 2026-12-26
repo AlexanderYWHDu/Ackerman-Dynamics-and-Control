@@ -5,7 +5,7 @@ import { CAR, figureEight, crossTrack, initialState, step, wrapAngle } from '../
 const path = figureEight()
 const base = { v: 1, lookahead: 0.6, k: 2, tau: 0 }
 
-/** 运行 40 s，返回 5 s 收敛期之后的最大误差与经过的路径点数。 */
+/** Runs for 40 s. Returns the largest errors after a 5 s settling time and the number of path points passed. */
 function run(params) {
   let s = initialState(path)
   let eRear = 0, eFront = 0, progress = 0
@@ -25,24 +25,24 @@ function run(params) {
   return { eRear, eFront, progress }
 }
 
-test('角度归一化与误差符号', () => {
+test('angle wrapping and error sign', () => {
   assert.ok(Math.abs(wrapAngle(3 * Math.PI / 2) + Math.PI / 2) < 1e-12)
   assert.equal(crossTrack({ x: 0, y: 1, psi: 0 }, { x: 0, y: 0 }), 1)
 })
 
-test('Pure Pursuit 收敛并跑完整圈', () => {
+test('Pure Pursuit converges and completes laps', () => {
   const r = run({ ...base, method: 'pp' })
-  assert.ok(r.eRear < 0.1, `后轴误差 ${r.eRear}`)
+  assert.ok(r.eRear < 0.1, `rear error ${r.eRear}`)
   assert.ok(r.progress > 2 * path.length)
 })
 
-test('Stanley 前轴收敛并跑完整圈', () => {
+test('Stanley front axle converges and completes laps', () => {
   const r = run({ ...base, method: 'stanley' })
-  assert.ok(r.eFront < 0.05, `前轴误差 ${r.eFront}`)
+  assert.ok(r.eFront < 0.05, `front error ${r.eFront}`)
   assert.ok(r.progress > 2 * path.length)
 })
 
-test('前视距离越大，切弯越明显', () => {
+test('a longer lookahead cuts corners more', () => {
   const near = run({ ...base, method: 'pp', lookahead: 0.5 })
   const far = run({ ...base, method: 'pp', lookahead: 1.4 })
   assert.ok(far.eRear > near.eRear)
