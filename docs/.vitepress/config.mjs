@@ -49,6 +49,7 @@ export default defineConfig({
         { text: 'References', link: '/reference/resources' }
       ] }
     ],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/AlexanderYWHDu/Ackerman-Dynamics-and-Control' }],
     search: { provider: 'local', options: { miniSearch } },
     outline: { level: [2, 3] }
   }
