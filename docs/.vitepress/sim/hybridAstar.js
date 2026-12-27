@@ -1,4 +1,4 @@
-// Compact Hybrid A* for the home page. Each move is an arc the car can drive. See docs/planning/index.md.
+// Compact Hybrid A* for the home page. Each move is an arc the car can drive. See docs/planning/search.md.
 
 const MOVE = 0.9 // length of one arc
 const STEPS = 5 // poses stored per arc

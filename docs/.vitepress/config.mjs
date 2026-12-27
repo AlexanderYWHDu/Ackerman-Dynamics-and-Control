@@ -28,7 +28,11 @@ export default defineConfig({
         { text: 'MPC', link: '/control/mpc' },
         { text: 'Interactive Simulator', link: '/control/simulator' }
       ] },
-      { text: 'Planning', items: [{ text: 'Path Planning', link: '/planning/' }] },
+      { text: 'Planning', items: [
+        { text: 'Shortest Paths', link: '/planning/' },
+        { text: 'Search Around Obstacles', link: '/planning/search' },
+        { text: 'Lanes and Speed', link: '/planning/trajectory' }
+      ] },
       { text: 'Localization and SLAM', items: [
         { text: 'Odometry and State Estimation', link: '/slam/state-estimation' },
         { text: 'SLAM', link: '/slam/slam' }

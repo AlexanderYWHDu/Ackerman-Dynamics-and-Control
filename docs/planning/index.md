@@ -1,232 +1,253 @@
-# Path Planning
+# Shortest Paths
 
-An Ackermann car cannot follow an arbitrary path. Its curvature is bounded by $|\kappa|\le\kappa_{max}=1/R_{min}$, with [$R_{min}=L/\tan\delta_{max}$](../modeling/kinematics#turning-radius-and-curvature), and its heading must stay tangent to the path. The corners in a plain grid A\* path violate both conditions.
+<script setup>
+import DubinsDemo from '../.vitepress/demos/DubinsDemo.vue'
+import TangentFigure from '../.vitepress/demos/TangentFigure.vue'
+import MiddleCircleFigure from '../.vitepress/demos/MiddleCircleFigure.vue'
+import ClothoidDemo from '../.vitepress/demos/ClothoidDemo.vue'
+</script>
+
+The controllers of the last chapter follow a path. Where does the path come from? That is the task of the **planner**. It is split into three questions, with one page each:
+
+1. What is the shortest path that a car can drive from one pose to another? This page answers it for an empty floor.
+2. How does the car find a way [around obstacles](./search)?
+3. On a road or track, which line does the car take, and [how fast](./trajectory)?
+
+<span id="search-with-obstacles-hybrid-a"></span><span id="collision-checking"></span><span id="covering-the-car-with-circles"></span><span id="space-needed-in-a-turn"></span><span id="planning-along-a-reference-line-frenet-frame"></span><span id="kinematics-in-frenet-coordinates"></span><span id="smooth-lateral-motion-quintic-polynomials"></span><span id="speed-planning"></span>
+
+A **pose** is a position together with a heading, $(x,y,\psi)$. For a car, both matter. You cannot park by reaching the right spot in the wrong direction.
+
+## What a car can drive
+
+For a point that moves freely, the shortest path is a straight line. A car has two restrictions:
+
+- The path must be **tangent to the heading**. The rear axle [cannot move sideways](../modeling/kinematics#the-no-slip-constraint).
+- The **curvature is limited**. At full steering, the car drives a circle with the [smallest radius](../modeling/kinematics#turning-radius-and-curvature)
+
+$$
+R_{min}=\frac{L}{\tan\delta_{max}},\qquad |\kappa|\le\frac1{R_{min}}
+$$
+
+On this page the smallest radius is called $\rho$. For the example car with $L=0.3$ m and $\delta_{max}=30°$, it is $\rho=0.52$ m.
 
 ## Shortest paths: Dubins
 
-**Problem.** Find the shortest forward-only path between two poses $(x,y,\psi)$ with $|\kappa|\le\kappa_{max}$. At unit speed, length equals time:
+First let the car drive forward only. Lester Dubins solved this case in 1957. Try it before you read on: drag the two cars, and see which path is the shortest.
 
-$$
-\min T\quad\text{s.t.}\quad \dot x=\cos\psi,\ \ \dot y=\sin\psi,\ \ \dot\psi=u,\ \ |u|\le\kappa_{max}
-$$
+<DubinsDemo />
+
+Two things stand out:
+
+- Every path consists of circles with the smallest radius and straight lines. There is nothing in between.
+- There are at most three pieces.
+
+So a path can be described by three letters: $L$ for a left arc, $S$ for straight and $R$ for a right arc. $LSL$ means left, straight, left.
 
 ### Why only arcs and straight lines appear
 
-Pontryagin's maximum principle introduces costates $\lambda_1,\lambda_2,\lambda_3$ and the Hamiltonian
+Think of the path as a string that you pull tight. The string also resists bending: its radius can never be smaller than $\rho$.
+
+Look at any small piece of the string. If it is curved, but less than the limit allows, then you can still pull it a little straighter, and the path becomes shorter. So it was not the shortest one. Pulling stops only when each piece is either
+
+- already straight, or
+- bent to the limit.
+
+This explains the shape, but it is not a proof. The proof uses a tool from optimal control.
+
+::: details Proof with Pontryagin's principle
+At unit speed, the length of a path equals its driving time. The problem is
+
+$$
+\min T\quad\text{with}\quad \dot x=\cos\psi,\quad \dot y=\sin\psi,\quad \dot\psi=u,\quad |u|\le1/\rho
+$$
+
+where the input $u$ is the curvature. Pontryagin's maximum principle adds one multiplier $\lambda_i(t)$ for each state, similar to a Lagrange multiplier. It says how much a small change of this state at time $t$ would help with the rest of the path. The multipliers are never all zero at the same time. They form the **Hamiltonian**, the sum of each multiplier times the derivative of its state:
 
 $$
 H=\lambda_1\cos\psi+\lambda_2\sin\psi+\lambda_3u
 $$
 
-An optimal input maximizes $H$ at every moment. The costates satisfy $\dot\lambda_i=-\partial H/\partial q_i$ with $\mathbf q=(x,y,\psi)$:
+The principle states two things about an optimal path. At every moment, the input makes $H$ as large as possible. And the multipliers change by $\dot\lambda_i=-\partial H/\partial q_i$, where $q_i$ is the state $i$.
+
+**The multipliers.** $H$ does not contain $x$ or $y$, so $\lambda_1$ and $\lambda_2$ are constant. For the heading,
 
 $$
-\dot\lambda_1=0,\qquad \dot\lambda_2=0,\qquad
 \dot\lambda_3=\lambda_1\sin\psi-\lambda_2\cos\psi=\lambda_1\dot y-\lambda_2\dot x
 $$
 
-So $\lambda_1,\lambda_2$ are constant, and $\lambda_3$ can be integrated directly:
+The right side can be integrated directly:
 
 $$
 \lambda_3=\lambda_1y-\lambda_2x+c
 \tag{1}
 $$
 
-$H$ is linear in $u$, which leaves two cases:
+**The input.** Only the last term of $H$ contains $u$, and it is linear in $u$. There are two cases:
 
-- **$\lambda_3\neq0$.** The maximum is at a limit, $u=\kappa_{max}\operatorname{sign}\lambda_3$. The car drives an arc at full steering.
-- **$\lambda_3=0$ over an interval.** By (1), the car stays on the line $\lambda_1y-\lambda_2x+c=0$, so $u=0$. The car drives straight.
+- $\lambda_3\ne0$. The largest value of $\lambda_3u$ is at a limit, $u=\pm1/\rho$ with the sign of $\lambda_3$. The car drives an arc at full steering.
+- $\lambda_3=0$ during a whole interval. Then $\lambda_1$ and $\lambda_2$ cannot both be zero, because the multipliers are never all zero. By (1), the car then stays on the line $\lambda_1y-\lambda_2x+c=0$. It drives straight, with $u=0$.
 
-An optimal path therefore consists only of arcs of radius $R_{min}$ and straight segments. Equation (1) also shows that every straight segment and every change of turning direction lies on one common line. Using this property, Dubins proved that at most three segments are needed. With $L$ for a left arc, $R$ for a right arc and $S$ for a straight segment, the candidates are
+So only arcs of radius $\rho$ and straight lines are left. Equation (1) says even more: the car drives straight, or changes from one side to the other, only where $\lambda_3=0$. All these places lie on one common line. A straight piece runs along this line. An arc next to it touches the line, and comes back to it only after a full circle, which is never the shortest way. So there is at most one arc before a straight piece and one after it. With arguments of this kind, Dubins showed that three pieces are always enough.
+:::
+
+A piece may have the length zero, so paths with fewer pieces are included. Six types of paths remain:
 
 $$
 LSL,\quad RSR,\quad LSR,\quad RSL,\quad LRL,\quad RLR
 $$
 
-A planner computes all that exist and keeps the shortest.
+The rest is simple. Compute all six, and keep the shortest.
 
 ### Computing the candidates
 
-Let $\rho=R_{min}$, $\mathbf t(\theta)=(\cos\theta,\sin\theta)$ and $\mathbf n(\theta)=(-\sin\theta,\cos\theta)$. The center of a left arc through pose $(\mathbf p,\psi)$ is $\mathbf p+\rho\,\mathbf n(\psi)$, and that of a right arc is $\mathbf p-\rho\,\mathbf n(\psi)$. Let $\mathbf d=\mathbf c_1-\mathbf c_0$ be the vector from the start circle to the goal circle, with length $d$ and direction $\varphi$.
+At the start, the car can turn left or right at full steering. Each choice gives a circle that touches the heading. The same holds at the goal. A path of the type arc, straight, arc follows the start circle, leaves it on a tangent, and joins the goal circle.
 
-**LSL.** The car leaves the first circle at $\mathbf c_0-\rho\,\mathbf n(\theta)$ and joins the second at $\mathbf c_1-\rho\,\mathbf n(\theta)$, where $\theta$ is the heading on the straight. The offsets cancel, so $\mathbf d=\ell\,\mathbf t(\theta)$:
+<TangentFigure />
+
+**The centers.** Let $\mathbf t(\theta)=(\cos\theta,\sin\theta)$ be the unit vector in the direction $\theta$, and $\mathbf n(\theta)=(-\sin\theta,\cos\theta)$ the one to its left. For a car at $\mathbf p$ with heading $\psi$, the center of the left circle is $\rho$ to the left, and that of the right circle is $\rho$ to the right:
+
+$$
+\mathbf c=\mathbf p\pm\rho\,\mathbf n(\psi)
+$$
+
+Let $d$ be the distance from the start center $\mathbf c_0$ to the goal center $\mathbf c_1$, and $\varphi$ the direction of this line. We need the length $\ell$ of the straight piece and its heading $\theta$.
+
+**LSL.** Both circles are on the left of the straight line, at the same distance $\rho$. So the line between the centers is parallel to the straight piece and has the same length:
 
 $$
 \ell=d,\qquad\theta=\varphi
 $$
 
-$$
-\text{length}=\rho\,[(\theta-\psi_0)\bmod2\pi]+\ell+\rho\,[(\psi_1-\theta)\bmod2\pi]
-$$
-
-**LSR.** The second circle is now on the other side, and the car joins it at $\mathbf c_1+\rho\,\mathbf n(\theta)$. Then
-
-$$
-\mathbf d=\ell\,\mathbf t(\theta)-2\rho\,\mathbf n(\theta)
-$$
-
-$\mathbf t$ and $\mathbf n$ are perpendicular, so taking the length and the direction gives
+**LSR.** Now the straight line passes between the circles. Shift it sideways until it goes through $\mathbf c_0$. Together with the line between the centers, it forms a triangle with a right angle. One side is $2\rho$, one radius from each circle, and the other is $\ell$. Pythagoras and the definition of the tangent give
 
 $$
 \ell=\sqrt{d^2-4\rho^2},\qquad \theta=\varphi+\arctan\frac{2\rho}{\ell}
 $$
 
-This candidate exists only if $d\ge2\rho$. The final arc turns right, so its angle is $(\theta-\psi_1)\bmod2\pi$. RSR and RSL follow by mirror symmetry.
+If $d<2\rho$, the circles overlap and there is no such tangent. This candidate then does not exist.
+
+**The arcs.** On the first arc, the heading grows from $\psi_0$ to $\theta$. A left turn can only increase the heading, so the angle is taken between $0$ and $2\pi$:
+
+$$
+\text{length of LSL}=\rho\,\big[(\theta-\psi_0)\bmod2\pi\big]+\ell+\rho\,\big[(\psi_1-\theta)\bmod2\pi\big]
+$$
+
+In LSR, the last arc turns right, so its angle is $(\theta-\psi_1)\bmod2\pi$. RSR and RSL are mirror images. Swap left and right, and the same formulas apply.
+
+::: tip Example
+The car starts at the origin with heading $0$. The goal is at $(2,1)$ m with heading $90°$, as in the demo at the beginning.
+
+LSL: the centers are $\mathbf c_0=(0,\,0.52)$ and $\mathbf c_1=(2-0.52,\,1)=(1.48,\,1)$. The vector between them is $(1.48,\,0.48)$. So $\ell=1.56$ m and $\theta=18°$. The arcs are $18°$ and $90°-18°=72°$, together a quarter of a circle or $0.82$ m. The path is $2.37$ m long.
+
+LSR: the goal circle is now on the right, at $\mathbf c_1=(2.52,\,1)$. This gives $\ell=2.35$ m and $\theta=35°$. The last arc must turn right from $35°$ to $90°$, which takes $305°$. The path is $5.43$ m long.
+:::
+
+::: details The types LRL and RLR
+When the start and the goal are close together, there may be no room for a straight piece. The car then uses three circles. In LRL, the middle circle turns right and touches both others.
+
+<MiddleCircleFigure />
+
+Two circles of radius $\rho$ touch when their centers are $2\rho$ apart. So the center $\mathbf c_m$ of the middle circle is $2\rho$ away from both $\mathbf c_0$ and $\mathbf c_1$. The three centers form a triangle with two equal sides. Half of it is a right triangle with the side $d/2$ and the hypotenuse $2\rho$, so
+
+$$
+\cos\gamma=\frac{d/2}{2\rho}=\frac{d}{4\rho}
+$$
+
+This type exists only if $d\le4\rho$. The middle circle can lie on either side of the line, in the direction $\varphi\pm\gamma$ from $\mathbf c_0$. Compute both and keep the shorter one.
+
+The car changes circles at the point halfway between two centers. On a left circle, the heading is $90°$ more than the direction from the center to the car. So the first arc ends at the heading $\varphi\pm\gamma+90°$. The second change follows in the same way from the direction from $\mathbf c_1$ to $\mathbf c_m$.
+
+Example: turn around on the spot, from heading $0$ to $180°$ at the same position. The shortest forward path is LRL with the angles $60°$, $300°$ and $60°$. The sum is $420°$, or $3.81$ m.
+:::
 
 ### Reeds–Shepp
 
-Reeds–Shepp paths also allow reversing, with $v\in\{+1,-1\}$. The Hamiltonian becomes $H=v(\lambda_1\cos\psi+\lambda_2\sin\psi)+\lambda_3u$. The steering argument is unchanged, so the pieces are still full-steering arcs and straight lines. The direction $v$ switches when $\lambda_1\cos\psi+\lambda_2\sin\psi$ changes sign, which produces the cusps seen in parking maneuvers. The optimal path belongs to a finite list of 48 candidate types.
+A real car can also reverse. This helps most when the goal is close. In the demo, the goal is 60 cm to the left of the car, as in a parking maneuver.
 
-### Making the path drivable
+<DubinsDemo reverse />
 
-Curvature jumps between segments, for example from $0$ to $\kappa_{max}$. The steering angle cannot jump. Differentiating $\kappa=\tan\delta/L$ gives the achievable rate of change over distance:
+The path is now called a **Reeds–Shepp path**, after the authors who solved this case in 1990. A plus sign means forward and a minus sign means reverse. The pulled string still explains the pieces, so there are again only full-steering arcs and straight lines. New are the **cusps**, the points where the car stops and changes direction.
+
+| Goal | Forward only | With reversing |
+| --- | --- | --- |
+| 60 cm to the left, same heading | 3.87 m | 1.46 m |
+| Same place, opposite heading | 3.81 m | 1.63 m |
+
+The second row is the three-point turn that you know from driving on a narrow road. It has three arcs of $60°$, forward, reverse and forward. Each arc turns the car further in the same direction, because reversing with the wheels to the right turns the car to the left. Together they are $180°$, and $\pi\rho=1.63$ m.
+
+There are more combinations than before, with up to five pieces and two cusps. Reeds and Shepp gave a list of 48 types with a formula for each. As before, a program computes all of them and keeps the shortest.
+
+::: details What changes in the proof
+The direction of driving is a second input $v\in\{+1,-1\}$. Let $u$ now be the turning rate, $\dot\psi=u$. The curvature is $u/v$, so in reverse the wheels point to the other side for the same $u$. The Hamiltonian becomes
 
 $$
-\frac{d\kappa}{ds}=\frac{1}{v}\cdot\frac{\dot\delta}{L\cos^2\delta}
-\quad\Longrightarrow\quad
-\left|\frac{d\kappa}{ds}\right|\le\frac{\dot\delta_{max}}{vL}\ \text{ is always achievable}
+H=v\,(\lambda_1\cos\psi+\lambda_2\sin\psi)+\lambda_3u
 $$
 
-because $\cos^2\delta\le1$. A curve whose curvature changes linearly with distance is a *clothoid*:
+The term with $u$ is the same as before, so the pieces are still full-steering arcs and straight lines. The direction $v$ takes the sign of $\lambda_1\cos\psi+\lambda_2\sin\psi$. When this expression changes its sign, the car changes its direction.
+
+In the three-point turn, the expression is zero all the time, and the principle does not decide the direction. There only the total angle counts. The heading must change by $180°$, and at full steering this takes at least $\pi\rho$, however it is split into forward and reverse.
+:::
+
+## Making the path drivable
+
+There is a problem with these paths. At the point where a straight line meets an arc, the curvature jumps from $0$ to $1/\rho$. To follow this, the front wheels would have to turn from $0$ to $30°$ instantly. A servo needs time for it, and the car keeps moving.
+
+**How fast can the curvature change?** Use $\kappa=\tan\delta/L$. The chain rule and $\dot\delta$ give the change per second. The car covers $v$ meters per second, so divide by $v$ to get the change per meter:
 
 $$
-\kappa(s)=\kappa_0+\sigma s,\qquad
+\frac{d\kappa}{ds}=\frac1v\cdot\frac{\dot\delta}{L\cos^2\delta}
+$$
+
+Since $\cos^2\delta\le1$, a servo with the speed $\dot\delta_{max}$ can always reach the rate
+
+$$
+\sigma=\frac{\dot\delta_{max}}{vL}
+$$
+
+**Clothoids.** So insert a piece between the line and the arc where the curvature grows at this constant rate. Such a curve is called a **clothoid**. You drive almost exactly one when you turn the steering wheel evenly at constant speed. Highway exits are built like this.
+
+$$
+\kappa(s)=\kappa_0+\sigma s
+$$
+
+Integrate once to get the heading, and once more to get the position:
+
+$$
 \psi(s)=\psi_0+\kappa_0s+\tfrac12\sigma s^2
 $$
 
 $$
-x(s)=x_0+\int_0^s\cos\psi\,d\eta,\quad y(s)=y_0+\int_0^s\sin\psi\,d\eta
+x(s)=x_0+\int_0^s\cos\psi\,d\eta,\qquad y(s)=y_0+\int_0^s\sin\psi\,d\eta
 $$
 
-Inserting clothoids with $|\sigma|\le\dot\delta_{max}/(vL)$ between arcs and lines gives a path the steering can follow. The position integrals have no elementary closed form and are evaluated numerically.
+The last two integrals have no simple formula. They are computed numerically, in small steps.
 
-## Search with obstacles: Hybrid A\*
-
-Hybrid A\* searches over $(x,y,\psi)$. Unlike grid A\*, each node stores the continuous pose that was actually reached, so the result is drivable.
-
-**Expansion.** From each node, apply a few steering angles for a fixed arc length $s$ and use the [exact arc solution](../modeling/kinematics#exact-solution-over-one-step) to compute the next poses. Choose $s$ longer than a cell diagonal, so that each motion leaves its current cell.
-
-**Cost.** Nodes are ordered by $f=g+h$, where $g$ is the cost so far and $h$ estimates the remaining cost. Penalties for reversing, changing direction and steering are added to $g$.
-
-**Heuristic.** A\* needs $h\le h^*$, where $h^*$ is the true remaining cost. Two lower bounds are available:
-
-- $h_1$: the Reeds–Shepp length, which ignores obstacles.
-- $h_2$: the shortest path around obstacles for a point that can move in any direction, which ignores the turning radius.
-
-Each solves a problem with *fewer* constraints. Removing constraints can only reduce the minimum, so $h_1\le h^*$ and $h_2\le h^*$. It follows that
+To go from a straight line to the smallest radius, the curvature must grow by $1/\rho$. This takes the distance
 
 $$
-h=\max(h_1,h_2)\le h^*
+\ell_c=\frac{1/\rho}{\sigma}=\frac{vL}{\rho\,\dot\delta_{max}}
 $$
 
-is also valid, and at least as informative as either. $h_1$ matters most near the goal, where the final heading is important, and $h_2$ matters most in mazes and dead ends.
-
-::: info Optimality
-Hybrid A\* keeps only one continuous pose per cell and discards the others. This makes the search finite but removes the optimality guarantee of A\*, even with a valid heuristic.
+::: tip Example
+A servo that turns with $5$ rad/s ($286°$/s) needs about $0.1$ s to go from the middle to $30°$. At $2$ m/s, $\ell_c=2\cdot0.3/(0.52\cdot5)=0.23$ m. At half the speed, half the distance is enough.
 :::
 
-## Planning along a reference line: Frenet frame
+The demo shows what happens without a clothoid. The car starts to steer at the beginning of the arc, which is too late, and leaves the corner next to the planned line.
 
-On a road or track, it is convenient to describe the car by its distance $s$ along a reference line and its lateral offset $d$ to the left.
+<ClothoidDemo />
 
-### Kinematics in Frenet coordinates
-
-Write the position as $\mathbf p=\mathbf r(s)+d\,\mathbf n(s)$, where $\mathbf t$ and $\mathbf n$ are the unit tangent and left normal and $\kappa_r$ is the curvature of the reference. Since $\mathbf r'=\mathbf t$ and $\mathbf n'=-\kappa_r\mathbf t$,
-
-$$
-\dot{\mathbf p}=\dot s\,(1-\kappa_rd)\,\mathbf t+\dot d\,\mathbf n
-$$
-
-The rear axle moves at speed $v$ at an angle $\Delta\psi=\psi-\psi_r$ to the tangent. Comparing components gives
-
-$$
-\boxed{\ \dot s=\frac{v\cos\Delta\psi}{1-\kappa_rd},\qquad
-\dot d=v\sin\Delta\psi,\qquad
-\Delta\dot\psi=\frac{v\tan\delta}{L}-\kappa_r\dot s\ }
-$$
-
-The first equation fails at $\kappa_rd=1$, the center of curvature of the reference. Frenet coordinates are only valid closer to the line than that.
-
-### Smooth lateral motion: quintic polynomials
-
-A comfortable lane change minimizes the squared jerk $\int_0^T\dddot d^{\,2}\,dt$. For a cost that depends only on the third derivative, the Euler–Lagrange equation is
-
-$$
--\frac{d^3}{dt^3}\Big(\frac{\partial}{\partial\dddot d}\,\dddot d^{\,2}\Big)=-2\,\frac{d^6d}{dt^6}=0
-$$
-
-The solution is a polynomial of degree five, $d(t)=\sum_{i=0}^5c_it^i$. Its six coefficients match the position, velocity and acceleration at both ends. The start gives $c_0=d_0$, $c_1=\dot d_0$ and $c_2=\ddot d_0/2$. The end gives
-
-$$
-\begin{bmatrix}T^3&T^4&T^5\\3T^2&4T^3&5T^4\\6T&12T^2&20T^3\end{bmatrix}
-\begin{bmatrix}c_3\\c_4\\c_5\end{bmatrix}=
-\begin{bmatrix}d_T-c_0-c_1T-c_2T^2\\\dot d_T-c_1-2c_2T\\\ddot d_T-2c_2\end{bmatrix}
-$$
-
-The determinant is $2T^9$, so a unique solution exists for every $T>0$. A sampling planner generates many such curves with different $d_T$ and $T$, discards those that collide or exceed $\kappa_{max}$, and selects the cheapest.
-
-## Speed planning
-
-A path only says where to drive. The speed profile must respect grip, motor and braking limits.
-
-**Cornering limit.** Lateral acceleration is $a_y=v^2\kappa$. Requiring $|a_y|\le a_{y,max}$ gives
-
-$$
-v(s)\le v_{lim}(s)=\min\left(v_{max},\ \sqrt{\frac{a_{y,max}}{|\kappa(s)|}}\right)
-$$
-
-**Acceleration limit.** Use the chain rule to replace time with distance:
-
-$$
-a=\frac{dv}{dt}=\frac{dv}{ds}v=\frac12\frac{d(v^2)}{ds}
-$$
-
-For constant acceleration, $v^2$ is linear in distance, so between points $\Delta s$ apart $v_{i+1}^2=v_i^2+2a\Delta s$. This gives two passes, starting from $v_i=v_{lim}(s_i)$ and the required end speeds:
-
-$$
-\begin{aligned}
-\text{forward:}\quad v_{i+1}&\leftarrow\min\Big(v_{i+1},\ \sqrt{v_i^2+2a_{acc}\Delta s}\Big)\\
-\text{backward:}\quad v_i&\leftarrow\min\Big(v_i,\ \sqrt{v_{i+1}^2+2a_{dec}\Delta s}\Big)
-\end{aligned}
-$$
-
-The forward pass prevents the car from accelerating too hard out of a corner, and the backward pass makes it brake early enough before one. Each pass lowers a speed only when a constraint requires it, so the result is the fastest profile that satisfies all three limits. The travel time is
-
-$$
-T=\sum_i\frac{2\Delta s}{v_i+v_{i+1}}
-$$
-
-**Combined grip.** Near the limit, longitudinal and lateral forces share the same friction. Replace the constant $a_{acc}$ and $a_{dec}$ with $a_x(v)=a_{x,max}\sqrt{1-(v^2\kappa/a_{y,max})^2}$.
-
-## Collision checking
-
-### Covering the car with circles
-
-A distance field stores the distance from each cell to the nearest obstacle. With it, checking a circle takes one lookup. Split a car of length $\ell$ and width $w$ into $n$ equal rectangles along its length and circumscribe each one:
-
-$$
-r=\sqrt{\Big(\frac{\ell}{2n}\Big)^2+\Big(\frac w2\Big)^2},\qquad
-\text{center spacing}=\frac{\ell}{n}
-$$
-
-The circles cover the whole car, so the check never misses a collision. It is conservative by $r-w/2$ on each side, which shrinks as $n$ grows. Three circles are enough for many cars.
-
-### Space needed in a turn
-
-Let the rear-axle center follow a radius $R$, and let the front bumper be a distance $a_f$ ahead of the rear axle. The ICR is on the rear-axle line, so the closest point of the car is the inner side at the rear axle, and the farthest is usually the outer front corner:
-
-$$
-R_{in}=R-\frac w2,\qquad R_{out}=\sqrt{\Big(R+\frac w2\Big)^2+a_f^2}
-$$
-
-The swept width $R_{out}-R_{in}$ is larger than $w$. This explains why a path that is clear for the rear axle can still hit an obstacle with the front corner.
+::: tip Leave something for the controller
+A path that uses the full steering angle leaves no steering to correct errors. If the car drifts to the outside of such an arc, the controller cannot bring it back. Plan with a radius that is somewhat larger than the smallest one, for example by 10 to 20%.
+:::
 
 ## Overview
 
-| Method | Properties | Typical use |
+| Method | What it does | Typical use |
 | --- | --- | --- |
-| Dubins | Shortest forward-only path, no obstacles | Connecting two poses |
-| Reeds–Shepp | Shortest path with reversing, no obstacles | Parking, Hybrid A\* heuristic |
-| Hybrid A\* | Search over continuous poses | Unstructured areas with obstacles |
-| Lattice / Frenet sampling | Generates candidates and selects by cost | Roads and tracks with a reference line |
-| Optimization, such as TEB | Optimizes poses and timing directly | Local planning and obstacle avoidance |
+| Dubins | Shortest forward path without obstacles | Connecting two poses |
+| Reeds–Shepp | Shortest path with reversing, without obstacles | Parking, estimate for Hybrid A\* |
+| [Hybrid A\*](./search#hybrid-a) | Searches over poses that the car can reach | Open areas with obstacles |
+| [Sampling along a line](./trajectory#choosing-among-many-curves) | Makes many smooth curves and takes the cheapest | Roads and tracks |
+| [Speed profile](./trajectory#speed-planning) | Fastest speeds along a given path | Roads and tracks |
+| Optimization, such as TEB (timed elastic band) | Moves the poses of a first path, and the times between them, until the cost is lowest | Local planning around obstacles |

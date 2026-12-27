@@ -57,6 +57,19 @@ All pages use the conventions below. When comparing with other sources, check th
 | $N$ | Horizon, the number of predicted steps |
 | $X, U$ | All predicted states and all planned inputs, stacked |
 
+## Planning
+
+| Symbol | Meaning |
+| --- | --- |
+| $\rho=R_{min}$ | Smallest turning radius |
+| $\ell$ | Length of the straight piece of a path, or length of the car |
+| $\sigma$ | Change of the curvature per meter |
+| $g, h, f=g+h$ | Cost so far, estimate of the rest, and their sum |
+| $s, d$ | Distance along the reference line and offset to its left |
+| $\Delta\psi$ | Heading of the car relative to the reference line |
+| $\kappa_r$ | Curvature of the reference line |
+| $w, a_f$ | Width of the car, and distance from the rear axle to the front bumper |
+
 ## Tracking errors
 
 | Symbol | Meaning | Positive when |
@@ -78,11 +91,14 @@ Some letters are standard in more than one field. Their meaning depends on the p
 | $P$ | Center of the rear axle, Riccati solution, state covariance |
 | $H$ | Hamiltonian, QP Hessian, measurement Jacobian, Gauss–Newton matrix |
 | $\omega$ | Yaw rate, oscillation frequency |
-| $\lambda$ | Eigenvalue, fraction of the tire contact patch that slides |
+| $\lambda$ | Eigenvalue, fraction of the tire contact patch that slides, multiplier in Pontryagin's principle |
+| $\rho$ | Air density, smallest turning radius |
+| $\sigma$ | Real part of an eigenvalue, change of the curvature per meter |
+| $w$ | Width of the car, weight in a cost |
 | $\alpha$ | Goal-point angle in Pure Pursuit, tire slip angle |
 | $s$ | Distance along a path, Laplace variable, amount by which a soft constraint is exceeded |
 | $u$ | Forward velocity of $P$ in the velocity formula, motor command, input in general |
 | $V$ | Velocity vector, cost-to-go |
-| $T$ | Time constant of the motor, period of an oscillation |
+| $T$ | Time constant of the motor, period of an oscillation, duration of a lane change, driving time |
 | $N$ | Gear ratio, MPC horizon |
 | $k$ | Step number, Stanley gain |

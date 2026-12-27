@@ -39,6 +39,16 @@
 
 旧页面里被移走的小节保留了锚点。计算在 `docs/.vitepress/sim/control.js` 和 `matrix.js`，测试在 `tests/control.test.js`。
 
+## 第三阶段：规划章
+
+| 页面 | 演示 | 静态图 |
+| --- | --- | --- |
+| Shortest Paths（网址仍为 `/planning/`） | 拖动起点和终点看 Dubins / Reeds–Shepp、回旋曲线与舵机速度 | 两圆的切线、三圆相切 |
+| Search Around Obstacles（新，`/planning/search`） | 栅格 A* 与 Dijkstra、圆覆盖、转弯占用、Hybrid A*（可自己画障碍） | |
+| Lanes and Speed（新，`/planning/trajectory`） | Frenet 坐标、五次多项式、采样避障、速度曲线 | |
+
+计算在 `docs/.vitepress/sim/paths.js`、`search.js`、`planning.js`，测试在 `tests/planning.test.js`。首页动画仍用较小的 `hybridAstar.js`。
+
 ## 之后
 
-规划、状态估计与 SLAM（先补概率和最小二乘两页）。
+状态估计与 SLAM（先补概率和最小二乘两页）。

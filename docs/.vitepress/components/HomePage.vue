@@ -24,7 +24,7 @@ const CHAPTERS = [
     id: 'planning', name: 'Planning', figure: 'planning',
     caption: 'Hybrid A* searches with arcs that the car can drive.',
     text: 'Dubins, Reeds–Shepp, Hybrid A*, Frenet frames and speed profiles.',
-    links: [['Path planning', '/planning/']]
+    links: [['Shortest paths', '/planning/'], ['Obstacles', '/planning/search'], ['Lanes and speed', '/planning/trajectory']]
   },
   {
     id: 'slam', name: 'SLAM', figure: 'matching',
