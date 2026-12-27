@@ -26,13 +26,15 @@ Write inline math as `$...$` and display math as `$$...$$`. Pushing to `main` up
 
 | Path | Content |
 | --- | --- |
+| `docs/background/` | The math that several pages share |
 | `docs/modeling/` | Kinematics and dynamics |
-| `docs/control/` | Tracking control and interactive simulator |
+| `docs/control/` | Speed control, geometric steering, LQR, MPC and interactive simulator |
 | `docs/slam/` | Odometry, state estimation and SLAM |
 | `docs/planning/` | Path planning |
 | `docs/reference/` | Notation and references |
 | `docs/game.md` | Racing game, driven by keyboard or by player code |
 | `docs/.vitepress/sim/` | Simulator, game and home page algorithms: physics, race rules, scan matching, pose graph, Hybrid A* (plain JS, tested) |
+| `docs/.vitepress/demos/` | Figures and interactive demos of the notes, all SVG |
 | `docs/.vitepress/home/` | Home page drawing: the title map and the four chapter figures |
 | `docs/.vitepress/game/` | Game drawing, saved laps and code runner |
 | `docs/.vitepress/components/` | Interactive page components |

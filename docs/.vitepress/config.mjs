@@ -10,19 +10,22 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: 'Modeling', link: '/modeling/kinematics', activeMatch: '/modeling/' },
-      { text: 'Control', link: '/control/tracking', activeMatch: '/control/' },
+      { text: 'Control', link: '/control/speed', activeMatch: '/control/' },
       { text: 'Planning', link: '/planning/', activeMatch: '/planning/' },
       { text: 'SLAM', link: '/slam/state-estimation', activeMatch: '/slam/' },
       { text: 'Game', link: '/game' }
     ],
     sidebar: [
+      { text: 'Background', items: [{ text: 'Linear Systems', link: '/background/linear-systems' }] },
       { text: 'Modeling', items: [
         { text: 'Kinematics', link: '/modeling/kinematics' },
         { text: 'Dynamics', link: '/modeling/dynamics' }
       ] },
       { text: 'Control', items: [
-        { text: 'Geometric Tracking and PID', link: '/control/tracking' },
-        { text: 'LQR and MPC', link: '/control/optimal' },
+        { text: 'Speed Control', link: '/control/speed' },
+        { text: 'Geometric Steering', link: '/control/tracking' },
+        { text: 'LQR', link: '/control/optimal' },
+        { text: 'MPC', link: '/control/mpc' },
         { text: 'Interactive Simulator', link: '/control/simulator' }
       ] },
       { text: 'Planning', items: [{ text: 'Path Planning', link: '/planning/' }] },

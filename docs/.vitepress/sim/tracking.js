@@ -66,7 +66,7 @@ export function initialState(path) {
   }
 }
 
-/** params: { method: 'pp' | 'stanley', v, lookahead, k, tau } */
+/** params: { method: 'pp' | 'stanley', v, lookahead, k, ks, tau } */
 export function step(path, s, params, dt = 0.01) {
   const rearIdx = nearestIndex(path, s, s.rearIdx)
   const front = frontAxle(s)
@@ -74,7 +74,7 @@ export function step(path, s, params, dt = 0.01) {
   const { v } = params
   const { delta: raw, target } = params.method === 'pp'
     ? purePursuit(path, s, rearIdx, params.lookahead)
-    : stanley(path, s, frontIdx, v, params.k)
+    : stanley(path, s, frontIdx, v, params.k, params.ks)
   const cmd = Math.max(-CAR.maxSteer, Math.min(CAR.maxSteer, raw))
   const delta = params.tau > 0
     ? s.delta + (cmd - s.delta) * (1 - Math.exp(-dt / params.tau))

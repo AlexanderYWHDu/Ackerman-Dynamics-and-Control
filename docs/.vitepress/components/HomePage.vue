@@ -18,7 +18,7 @@ const CHAPTERS = [
     id: 'control', name: 'Control', figure: 'tracking',
     caption: 'Pure Pursuit steers toward a point on the path ahead.',
     text: 'PID, Pure Pursuit, Stanley, LQR and MPC, with their stability limits.',
-    links: [['Tracking and PID', '/control/tracking'], ['LQR and MPC', '/control/optimal'], ['Simulator', '/control/simulator']]
+    links: [['Speed', '/control/speed'], ['Steering', '/control/tracking'], ['LQR', '/control/optimal'], ['MPC', '/control/mpc'], ['Simulator', '/control/simulator']]
   },
   {
     id: 'planning', name: 'Planning', figure: 'planning',
