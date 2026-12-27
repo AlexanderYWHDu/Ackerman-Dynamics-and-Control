@@ -1,230 +1,160 @@
 # SLAM
 
-SLAM estimates the car's trajectory and a map of the environment at the same time. [Odometry drifts without bound](./state-estimation#how-fast-odometry-drifts). Recognizing a place visited earlier, called a *loop closure*, provides the constraint that removes the accumulated error.
+<script setup>
+import LoopDemo from '../.vitepress/demos/LoopDemo.vue'
+</script>
 
-## SLAM as least squares
+<span id="lidar-scan-matching"></span><span id="point-to-point-icp"></span><span id="why-corridors-are-difficult"></span><span id="occupancy-grid-mapping"></span><span id="localization-in-an-existing-map"></span>
 
-Let $X=\{\mathbf x_i\}$ be the unknown poses and $Z=\{\mathbf z_k\}$ the measurements. If the measurement noises are independent, Bayes' rule gives
+A car drives through an unknown building. It has no map, so it cannot find its place in one. And it does not know its poses, so it cannot simply draw a map. **SLAM**, simultaneous localization and mapping, solves both at once.
 
-$$
-p(X\mid Z)\propto p(\mathbf x_0)\prod_kp(\mathbf z_k\mid X)
-$$
+[Scan matching](./scan-matching) alone is not enough. It measures each small step well, but tiny errors add up, just as in [odometry](./odometry#how-fast-odometry-drifts). After a long corridor around a block, the car comes back to the start. In its map, however, the start is somewhere else:
 
-Assume Gaussian noise, $\mathbf z_k=h_k(X)+\mathbf n_k$ with $\mathbf n_k\sim\mathcal N(0,\Sigma_k)$. Each factor is then proportional to $\exp(-\tfrac12\mathbf r_k^\top\Sigma_k^{-1}\mathbf r_k)$ with residual $\mathbf r_k=h_k(X)-\mathbf z_k$. Taking the negative logarithm turns the product into a sum, and the most probable trajectory becomes a least-squares solution:
+<LoopDemo />
 
-$$
-\boxed{\ X^*=\arg\max_Xp(X\mid Z)=\arg\min_X\sum_k\mathbf r_k(X)^\top\Omega_k\,\mathbf r_k(X),\qquad \Omega_k=\Sigma_k^{-1}\ }
-$$
+Now turn on "Close the loop". The car recognizes the place where it started. This single piece of information pulls the whole map into shape. It is called a **loop closure**, and it is the heart of SLAM.
 
-The prior $p(\mathbf x_0)$ enters as one more residual that fixes the first pose. A typical system divides the work as follows:
+## How a SLAM system works {#how-a-slam-system-works}
 
-1. **Front end:** estimates the relative motion between nearby frames by scan or feature matching.
-2. **Loop detection:** finds matches between the current observation and earlier parts of the map.
-3. **Back end:** solves the least-squares problem over the whole trajectory.
-4. **Mapping:** builds the map from the optimized poses.
+Most systems have four parts:
 
-## Lidar scan matching
+1. The **front end** estimates the motion from one scan to the next, with [scan matching](./scan-matching) or with features in camera images.
+2. The **loop detection** compares the present scan with older ones, to find places where the car has been before.
+3. The **back end** looks for the poses that fit all of these measurements best.
+4. The **mapping** draws the [map](./mapping#occupancy-grid-mapping) from these poses.
 
-### Point-to-point ICP
+Once the map is finished, the car only needs [localization](./mapping#localization-in-an-existing-map).
 
-Given matched points $\mathbf p_i$ (new scan) and $\mathbf q_i$ (reference), find the rotation $R$ and translation $\mathbf t$ that minimize
+The rest of this page is about the back end.
 
-$$
-E(R,\mathbf t)=\sum_{i=1}^n\|R\mathbf p_i+\mathbf t-\mathbf q_i\|^2
-$$
+## The pose graph {#pose-graph-optimization}
 
-**Translation.** Setting $\partial E/\partial\mathbf t=0$ gives
+Draw a dot for each pose of the car, and a line for each measurement between two poses. This is the **pose graph**. In the demo, the green dots are the poses. Each one is connected to the next by odometry or scan matching. A loop closure is one more line, between two poses that are far apart in time but close in space.
 
-$$
-\mathbf t=\bar{\mathbf q}-R\bar{\mathbf p}
-$$
+Think of the lines as springs. Each spring wants its two poses to have exactly the measured distance and angle. A precise measurement is a stiff spring, and a poor one is a soft spring. If the measurements contradict each other, not all springs can relax. The best poses are those where the springs come to rest.
 
-where the bars denote centroids. The best translation aligns the centroids.
+### SLAM as least squares {#slam-as-least-squares}
 
-**Rotation.** Substitute this and use centered points $\mathbf p_i'=\mathbf p_i-\bar{\mathbf p}$ and $\mathbf q_i'=\mathbf q_i-\bar{\mathbf q}$. Rotation preserves length, so
+This picture is exactly a [least-squares problem](../background/least-squares#weights). Each measurement $k$ gives a residual $\mathbf r_k$, the difference between what the poses predict and what was measured. With independent Gaussian errors, the most likely poses $X$ have the smallest weighted sum of squares. The symbol $\arg\min$ means "the $X$ for which this is smallest":
 
 $$
-E=\sum_i\big(\|\mathbf p_i'\|^2+\|\mathbf q_i'\|^2\big)-2\sum_i\mathbf q_i'^\top R\mathbf p_i'
+\boxed{\ X^*=\arg\min_X\sum_k\mathbf r_k(X)^\top\,\Omega_k\,\mathbf r_k(X),\qquad \Omega_k=\Sigma_k^{-1}\ }
 $$
 
-Only the last sum depends on $R$, and it must be maximized. In 2D, write $R$ in terms of the angle $\theta$:
+This is also the energy in the springs, and $\Omega_k$ is their stiffness.
 
-$$
-\sum_i\mathbf q_i'^\top R\mathbf p_i'=c\cos\theta+s\sin\theta,\qquad
-c=\sum_i\mathbf p_i'\cdot\mathbf q_i',\quad
-s=\sum_i(p'_{ix}q'_{iy}-p'_{iy}q'_{ix})
-$$
+### The residual {#residual}
 
-This equals $\sqrt{c^2+s^2}\,\cos(\theta-\operatorname{atan2}(s,c))$, so the maximum is at
+A measurement says: "seen from pose $i$, the pose $j$ is at $\tilde{\mathbf t}_{ij}$ and turned by $\tilde\theta_{ij}$." The tilde marks measured values. The poses in the graph have the positions $\mathbf t_i$, $\mathbf t_j$ and the headings $\theta_i$, $\theta_j$. What do they predict?
 
-$$
-\boxed{\ \theta=\operatorname{atan2}(s,c)\ }
-$$
-
-In 3D the same trace is maximized with a singular value decomposition: with $\sum_i\mathbf p_i'\mathbf q_i'^\top=U\Sigma V^\top$, the solution is $R=V\operatorname{diag}(1,1,\det(VU^\top))\,U^\top$.
-
-**Iteration.** The true matches are unknown. ICP pairs each point with its nearest neighbor, solves for $(R,\mathbf t)$, moves the scan and repeats. Neither step can increase the error, so the algorithm converges, but only to a *local* minimum. It needs a good starting point, which odometry provides.
-
-### Why corridors are difficult
-
-Point-to-line ICP measures distance along the surface normal $\mathbf n_i$ only: $r_i=\mathbf n_i^\top(R\mathbf p_i+\mathbf t-\mathbf q_i)$. For a small correction $(t_x,t_y,\theta)$, the derivative of $R\mathbf p$ with respect to $\theta$ is $(-p_y,p_x)$, so one residual has the Jacobian
-
-$$
-J_i=\big[\,n_{ix}\ \ n_{iy}\ \ (p_{ix}n_{iy}-p_{iy}n_{ix})\,\big]
-$$
-
-The matrix $\mathcal I=\sum_iJ_i^\top J_i$ measures how much information the scan provides. In a straight corridor along $x$, every normal is $(0,\pm1)$, so the first column of every $J_i$ is zero. Then
-
-$$
-\mathcal I\,[1,0,0]^\top=\mathbf 0
-$$
-
-Sliding along the corridor does not change any residual. No matching algorithm can recover this motion from the walls alone. A very small eigenvalue of $\mathcal I$ detects the problem, and its eigenvector gives the direction in which to rely on odometry instead.
-
-## Occupancy grid mapping
-
-With known poses, each cell $m$ is estimated independently as occupied or free. Apply Bayes' rule to the newest measurement:
-
-$$
-p(m\mid z_{1:t})=\frac{p(z_t\mid m)\,p(m\mid z_{1:t-1})}{p(z_t\mid z_{1:t-1})},\qquad
-p(z_t\mid m)=\frac{p(m\mid z_t)\,p(z_t)}{p(m)}
-$$
-
-The normalizing terms are difficult to compute. Dividing by the same expression for the free state $\bar m$ cancels them:
-
-$$
-\frac{p(m\mid z_{1:t})}{p(\bar m\mid z_{1:t})}=
-\frac{p(m\mid z_t)}{p(\bar m\mid z_t)}\cdot
-\frac{p(m\mid z_{1:t-1})}{p(\bar m\mid z_{1:t-1})}\cdot
-\frac{p(\bar m)}{p(m)}
-$$
-
-Taking the logarithm, with log-odds $l=\log\frac{p}{1-p}$, turns the product into a sum:
-
-$$
-\boxed{\ l_t=l_{t-1}+\log\frac{p(m\mid z_t)}{1-p(m\mid z_t)}-l_0\ }
-$$
-
-For a prior of $0.5$, $l_0=0$. Cells crossed by a beam receive a negative increment, and the cell at its end receives a positive one. The probability is recovered with $p=1/(1+e^{-l})$.
-
-Example: with $p(m\mid z_t)=0.7$ for a hit, each hit adds $0.85$. After three hits, $l=2.54$ and $p=0.93$. Limiting $|l|$ to a maximum value lets the map adapt when an object moves.
-
-## Pose graph optimization
-
-### Residual
-
-The nodes are poses $T_i=(R_i,\mathbf t_i,\theta_i)$. An edge stores a measured relative pose $\tilde T_{ij}$. The predicted relative pose is $T_i^{-1}T_j$, so the mismatch is $\tilde T_{ij}^{-1}T_i^{-1}T_j$, which is the identity for a perfect fit. In 2D its components are
+The vector from $i$ to $j$ is $\mathbf t_j-\mathbf t_i$ in map coordinates. To see it from the car at pose $i$, turn it back by the heading of this car, with $R_i^\top$. The residual is the predicted value minus the measured one:
 
 $$
 \mathbf r_{ij}=\begin{bmatrix}
-\tilde R_{ij}^\top\big(R_i^\top(\mathbf t_j-\mathbf t_i)-\tilde{\mathbf t}_{ij}\big)\\
+R_i^\top(\mathbf t_j-\mathbf t_i)-\tilde{\mathbf t}_{ij}\\
 \operatorname{wrap}(\theta_j-\theta_i-\tilde\theta_{ij})
 \end{bmatrix}
 $$
 
-General solvers use the matrix logarithm $\log(\cdot)^\vee$ of the mismatch instead. For small residuals, the two agree to first order. The optimization problem is
+The function wrap brings the angle into the range from $-180°$ to $180°$.
+
+::: details Other forms of the residual
+With transformation matrices $T_i$, which contain both the rotation and the position, the predicted relative pose is $T_i^{-1}T_j$. The mismatch is $\tilde T_{ij}^{-1}T_i^{-1}T_j$, which is the identity for a perfect fit. Many programs use this form, and it also works in 3D. In 2D, its position part is the one above, turned by $\tilde R_{ij}^\top$. If the errors in $x$ and $y$ have the same weight, this makes no difference. Some solvers use the matrix logarithm of the mismatch. For small residuals, it agrees to first order.
+:::
+
+### Solving it with Gauss–Newton {#gauss–newton-solution}
+
+The rotation makes the problem nonlinear, so it is solved in steps with the [Gauss–Newton method](../background/least-squares#gauss-newton). Start with the poses from odometry. In each step, solve
 
 $$
-\min_{\{T_i\}}\sum_{(i,j)}\mathbf r_{ij}^\top\Omega_{ij}\,\mathbf r_{ij}
+H\Delta=-\mathbf g,\qquad H=\sum J^\top\Omega J,\quad\mathbf g=\sum J^\top\Omega\,\mathbf r
 $$
 
-### Gauss–Newton solution
+and move all poses by $\Delta$.
 
-Linearize every residual around the current estimate, $\mathbf r(X+\Delta)\approx\mathbf r+J\Delta$. The cost becomes a quadratic function of $\Delta$:
+A building may have 10,000 poses. $H$ then has 30,000 rows and columns, and solving it like an ordinary system would need several gigabytes of memory and minutes for each step. But each measurement connects only two poses, so almost all entries of $H$ are zero. Special solvers use this and need less than a second. g2o, GTSAM and Ceres are well-known libraries for it.
 
-$$
-\sum(\mathbf r+J\Delta)^\top\Omega(\mathbf r+J\Delta)=\text{const}+2\mathbf b^\top\Delta+\Delta^\top H\Delta
-$$
-
-$$
-H=\sum J^\top\Omega J,\qquad \mathbf b=\sum J^\top\Omega\,\mathbf r
-$$
-
-Setting the gradient to zero gives one linear system per iteration:
+::: details The Jacobian of a residual
+The derivatives of $\mathbf r_{ij}$ with respect to the pose $i$ and the pose $j$ are
 
 $$
-\boxed{\ H\Delta=-\mathbf b\ }
+\frac{\partial\mathbf r_{ij}}{\partial(\mathbf t_i,\theta_i)}=\begin{bmatrix}-R_i^\top&\frac{\partial R_i^\top}{\partial\theta_i}(\mathbf t_j-\mathbf t_i)\\\mathbf 0&-1\end{bmatrix},\qquad
+\frac{\partial\mathbf r_{ij}}{\partial(\mathbf t_j,\theta_j)}=\begin{bmatrix}R_i^\top&\mathbf 0\\\mathbf 0&1\end{bmatrix}
 $$
 
-For the 2D residual, the Jacobian blocks are
+All other poses have the derivative zero. This is where the zeros in $H$ come from.
+:::
 
-$$
-\frac{\partial\mathbf r_{ij}}{\partial(\mathbf t_i,\theta_i)}=\begin{bmatrix}-\tilde R_{ij}^\top R_i^\top&\tilde R_{ij}^\top\frac{\partial R_i^\top}{\partial\theta_i}(\mathbf t_j-\mathbf t_i)\\\mathbf 0&-1\end{bmatrix},\qquad
-\frac{\partial\mathbf r_{ij}}{\partial(\mathbf t_j,\theta_j)}=\begin{bmatrix}\tilde R_{ij}^\top R_i^\top&\mathbf 0\\\mathbf 0&1\end{bmatrix}
-$$
+### Why one pose must be fixed {#why-one-pose-must-be-fixed}
 
-An edge involves only two poses, so $H$ is sparse. This is what makes graphs with thousands of poses solvable in real time. g2o, GTSAM and Ceres all exploit it.
+Take a finished map, move it 5 m to the right and turn it by $30°$. All distances and angles between the poses are still the same. No residual changes, so the measurements cannot tell which of the two maps is the right one.
 
-### Why one pose must be fixed
+There are three such directions, two shifts and one rotation. In these directions, $H$ has the [eigenvalue zero](../background/least-squares#uncertainty) and the system has no unique solution. The remedy is simple: decide that the first pose is the origin of the map, and do not move it. One can also add a residual that ties the first pose to the origin, which is called a prior.
 
-Move the whole graph by any rigid transform $T_g$. Then
+::: details The same as a formula
+Move all poses by the same transformation $T_g$. The relative poses stay the same:
 
 $$
 (T_gT_i)^{-1}(T_gT_j)=T_i^{-1}T_g^{-1}T_gT_j=T_i^{-1}T_j
 $$
+:::
 
-No residual changes, so relative measurements cannot determine the absolute pose. In 2D this leaves three free directions, and $H$ is singular. Fixing one pose, or adding a prior on it, removes them.
+## What a loop closure does {#what-a-loop-closure-does}
 
-### What a loop closure does
+When the loop is closed, where does the error go? A small example in one dimension shows it.
 
-A one-dimensional example shows the effect. A car makes $n$ odometry steps, each with variance $\sigma_o^2$. A loop closure with variance $\sigma_l^2$ then shows that the total distance is off by $\epsilon$. Let $d_i$ be the correction of step $i$:
+A car makes $n$ steps, each with the standard deviation $\sigma_o$. Then a loop closure with the standard deviation $\sigma_l$ says that the total distance is wrong by $\epsilon$. Let $d_i$ be the correction of the step $i$. There is one residual for each step, which wants $d_i$ to be zero, and one for the loop closure, which wants the sum of all $d_i$ to be $\epsilon$:
 
 $$
 \min_{d}\ \sum_{i=1}^n\frac{d_i^2}{\sigma_o^2}+\frac{(\epsilon-\sum_id_i)^2}{\sigma_l^2}
 $$
 
-Setting the derivative with respect to $d_i$ to zero gives $d_i/\sigma_o^2=(\epsilon-\sum_jd_j)/\sigma_l^2$. The right side is the same for all $i$, so all corrections are equal:
+Set the derivative with respect to $d_i$ to zero:
 
 $$
-d_i=\frac{\sigma_o^2}{n\sigma_o^2+\sigma_l^2}\,\epsilon
+\frac{d_i}{\sigma_o^2}=\frac{\epsilon-\sum_jd_j}{\sigma_l^2}
 $$
 
-An accurate loop closure removes almost all of the error and spreads the correction evenly along the loop. It does not put a jump at the last pose.
-
-### Wrong loop closures
-
-Least squares gives a large residual a very large influence, so a single false match can bend the whole map. A robust kernel $\rho$ limits this. Minimizing $\sum\rho(s)$ with $s=\mathbf r^\top\Omega\,\mathbf r$ gives the gradient
+The right side is the same for all steps. So all corrections are equal, $d_i=d$, and their sum is $nd$. Solve for $d$:
 
 $$
-\nabla=\sum\rho'(s)\cdot2J^\top\Omega\,\mathbf r
+d=\frac{\sigma_o^2}{n\sigma_o^2+\sigma_l^2}\;\epsilon
 $$
 
-This is the ordinary least-squares gradient with each edge weighted by $w=\rho'(s)$. The solver therefore repeats Gauss–Newton with updated weights. For the Huber kernel with threshold $c$,
-
-$$
-w=\begin{cases}1&\sqrt s\le c\\ c/\sqrt s&\sqrt s>c\end{cases}
-$$
-
-so the pull of an outlier stops growing beyond $c$.
-
-## Localization in an existing map
-
-Once a map exists, daily operation only needs localization. AMCL uses a particle filter, which represents the pose distribution by weighted samples $\{\mathbf x^{(i)},w^{(i)}\}$.
-
-**Weights.** Particles are drawn from the motion model $p(\mathbf x_t\mid\mathbf x_{t-1},\mathbf u_t)$, not from the desired posterior. Importance sampling corrects for this with the ratio of the two:
-
-$$
-w^{(i)}\propto\frac{p(\mathbf z_t\mid\mathbf x_t^{(i)})\,p(\mathbf x_t^{(i)}\mid\mathbf x_{t-1}^{(i)},\mathbf u_t)}{p(\mathbf x_t^{(i)}\mid\mathbf x_{t-1}^{(i)},\mathbf u_t)}=p(\mathbf z_t\mid\mathbf x_t^{(i)})
-$$
-
-The motion model cancels. Each particle is weighted by how well the scan fits the map from its pose, multiplied by its previous weight if no resampling took place.
-
-**Resampling.** After a few updates, most weights approach zero. The effective number of particles is
-
-$$
-N_{eff}=\frac{1}{\sum_i(w^{(i)})^2}
-$$
-
-It equals $N$ for uniform weights and $1$ when a single particle has all the weight. Resample when it falls below a threshold such as $N/2$. Resampling at every step would discard good hypotheses unnecessarily.
-
-::: info AMCL in Nav2
-Nav2 provides differential and omnidirectional motion models but no Ackermann model. Ackermann cars usually use the differential model together with accurate odometry.
+::: tip Example
+After $n=38$ steps with $\sigma_o=3$ cm, the loop closure also has $\sigma_l=3$ cm and finds an error of $\epsilon=1.6$ m. Each step is corrected by $1.6/39=0.041$ m. This is a small correction for each step, but together they remove 97% of the error.
 :::
 
-## Choosing a system
+**The error is spread evenly along the loop.** It does not appear as a jump at the end. In the demo, the typical error of all poses falls from 1.11 m to 0.18 m, although only the last pose was measured again.
 
-| Sensors | Options | Notes |
+## Wrong loop closures {#wrong-loop-closures}
+
+A loop closure is powerful, and this makes it dangerous. Many corridors look alike. If the loop detection confuses two of them, a wrong spring pulls the map together at the wrong place.
+
+<LoopDemo wrong />
+
+Here the car believes that the upper corridor is the lower one. One correct loop closure and 38 good steps cannot resist it, because [least squares gives a large error a very strong pull](../background/least-squares#outliers).
+
+There are two defenses. The first is to be careful: check each candidate with scan matching, and accept it only if the scans really fit and other loop closures agree. The second is a [robust kernel](../background/least-squares#outliers), which limits the pull. Try the two kernels in the demo:
+
+| Kernel | Typical error of the poses |
+| --- | --- |
+| None | 4.77 m |
+| Huber | 0.83 m |
+| Cauchy | 0.18 m |
+
+With the Huber kernel, the false match still pulls with a constant force. The Cauchy kernel ignores it almost completely, and the result is as good as without the false match.
+
+But a strong kernel is not always better. Set the heading error of each step to $1.5°$. The odometry is then so far off that the *correct* loop closure also looks like an outlier. The Cauchy kernel ignores both, and the map stays bent. The usual remedy is to start with a weak kernel, and to make it stronger step by step as the map improves.
+
+## Choosing a system {#choosing-a-system}
+
+You do not have to write all this yourself. These open-source systems are widely used:
+
+| Sensors | Systems | Notes |
 | --- | --- | --- |
-| 2D lidar | slam_toolbox, Cartographer | A good starting point for small indoor cars |
-| 3D lidar + IMU | LIO-SAM, FAST-LIO2 | Need accurate extrinsics and time synchronization |
-| Stereo or RGB-D camera, optional IMU | ORB-SLAM3, RTAB-Map | Sensitive to lighting, texture and motion blur |
+| 2D lidar | slam_toolbox, Cartographer | A good start for small cars indoors |
+| 3D lidar with IMU | LIO-SAM, FAST-LIO2 | Need exact mounting positions and synchronized clocks |
+| Stereo or depth camera, with or without IMU | ORB-SLAM3, RTAB-Map | Sensitive to light, plain walls and motion blur |
+
+Whatever you choose, good odometry pays off. It gives the scan matching a good start, it helps in corridors, and it keeps the error small until the next loop closure.

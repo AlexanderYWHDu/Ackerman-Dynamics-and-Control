@@ -1,4 +1,4 @@
-// Small 2D SLAM toolbox for the home page. Poses are { x, y, a }. Derivations: docs/slam/slam.md.
+// Small 2D SLAM toolbox for the home page and the loop closure demo. Poses are { x, y, a }. Derivations: docs/slam/slam.md.
 
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 

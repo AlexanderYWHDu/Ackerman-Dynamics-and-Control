@@ -49,6 +49,20 @@
 
 计算在 `docs/.vitepress/sim/paths.js`、`search.js`、`planning.js`，测试在 `tests/planning.test.js`。首页动画仍用较小的 `hybridAstar.js`。
 
+## 第四阶段：概率、最小二乘与 SLAM 章
+
+| 页面 | 演示 | 静态图 |
+| --- | --- | --- |
+| Probability（新，Background） | 多次测量取平均、协方差椭圆、运动后的不确定度、融合两个估计 | |
+| Least Squares（新，Background） | 直线拟合与异常点、用三个距离定位 | 稳健核的拉力 |
+| Odometry（从 state-estimation 拆出） | 陀螺零偏与噪声造成的漂移 | 左右轮的圆弧 |
+| Kalman Filter（网址仍为 `/slam/state-estimation`） | 一维滤波、看路标的 EKF、估计陀螺零偏 | |
+| Scan Matching（从 slam 拆出） | ICP（房间和长走廊） | |
+| Maps and Localization（从 slam 拆出） | 占据栅格、粒子滤波 | |
+| SLAM | 闭环、错误闭环与稳健核 | |
+
+计算在 `docs/.vitepress/sim/estimation.js` 和 `mapping.js`，测试在 `tests/estimation.test.js` 和 `tests/mapping.test.js`。首页动画仍用 `slam.js`，位姿图求解两处共用。
+
 ## 之后
 
-状态估计与 SLAM（先补概率和最小二乘两页）。
+笔记各章都已按这个标准重写。

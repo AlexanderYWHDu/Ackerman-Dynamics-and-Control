@@ -29,7 +29,7 @@ Write inline math as `$...$` and display math as `$$...$$`. Pushing to `main` up
 | `docs/background/` | The math that several pages share |
 | `docs/modeling/` | Kinematics and dynamics |
 | `docs/control/` | Speed control, geometric steering, LQR, MPC and interactive simulator |
-| `docs/slam/` | Odometry, state estimation and SLAM |
+| `docs/slam/` | Odometry, Kalman filter, scan matching, maps and localization, SLAM |
 | `docs/planning/` | Shortest paths, search around obstacles, lanes and speed |
 | `docs/reference/` | Notation and references |
 | `docs/game.md` | Racing game, driven by keyboard or by player code |

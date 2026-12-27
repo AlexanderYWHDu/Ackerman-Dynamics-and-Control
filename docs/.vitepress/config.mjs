@@ -12,11 +12,15 @@ export default defineConfig({
       { text: 'Modeling', link: '/modeling/kinematics', activeMatch: '/modeling/' },
       { text: 'Control', link: '/control/speed', activeMatch: '/control/' },
       { text: 'Planning', link: '/planning/', activeMatch: '/planning/' },
-      { text: 'SLAM', link: '/slam/state-estimation', activeMatch: '/slam/' },
+      { text: 'SLAM', link: '/slam/odometry', activeMatch: '/slam/' },
       { text: 'Game', link: '/game' }
     ],
     sidebar: [
-      { text: 'Background', items: [{ text: 'Linear Systems', link: '/background/linear-systems' }] },
+      { text: 'Background', items: [
+        { text: 'Linear Systems', link: '/background/linear-systems' },
+        { text: 'Probability', link: '/background/probability' },
+        { text: 'Least Squares', link: '/background/least-squares' }
+      ] },
       { text: 'Modeling', items: [
         { text: 'Kinematics', link: '/modeling/kinematics' },
         { text: 'Dynamics', link: '/modeling/dynamics' }
@@ -34,7 +38,10 @@ export default defineConfig({
         { text: 'Lanes and Speed', link: '/planning/trajectory' }
       ] },
       { text: 'Localization and SLAM', items: [
-        { text: 'Odometry and State Estimation', link: '/slam/state-estimation' },
+        { text: 'Odometry', link: '/slam/odometry' },
+        { text: 'Kalman Filter', link: '/slam/state-estimation' },
+        { text: 'Scan Matching', link: '/slam/scan-matching' },
+        { text: 'Maps and Localization', link: '/slam/mapping' },
         { text: 'SLAM', link: '/slam/slam' }
       ] },
       { text: 'Appendix', items: [

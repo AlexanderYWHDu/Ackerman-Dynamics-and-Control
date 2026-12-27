@@ -70,6 +70,34 @@ All pages use the conventions below. When comparing with other sources, check th
 | $\kappa_r$ | Curvature of the reference line |
 | $w, a_f$ | Width of the car, and distance from the rear axle to the front bumper |
 
+## Probability and least squares
+
+| Symbol | Meaning |
+| --- | --- |
+| $\sigma, \sigma^2$ | Standard deviation and variance |
+| $P, \Sigma$ | Covariance matrix of an estimate, and of a measurement |
+| $\Omega=\Sigma^{-1}$ | Information matrix, the weight of a measurement |
+| $\mathbf r, J$ | Residuals and their derivatives with respect to the unknowns |
+| $H=J^\top\Omega J, \mathbf g=J^\top\Omega\mathbf r$ | Matrix and gradient of a Gauss–Newton step |
+| $\rho(s), w$ | Robust kernel for the squared error $s$, and the weight that follows from it |
+
+## Localization and SLAM
+
+| Symbol | Meaning |
+| --- | --- |
+| $\Delta s, \Delta\psi$ | Distance and change of heading in one step |
+| $\omega_z, b$ | Turning rate measured by the gyro, and its bias |
+| $N$ | Noise of the gyro, in rad/$\sqrt{\text s}$ |
+| $\hat{\mathbf x}, \hat{\mathbf x}^-$ | Estimate after and before the measurement |
+| $f, F, G$ | Motion model and its derivatives with respect to the state and the input |
+| $h, H$ | Measurement model and its derivative with respect to the state |
+| $Q_u, R$ | Covariance of the input and of the measurement |
+| $\boldsymbol\nu, S$ | Innovation and its covariance |
+| $K$ | Kalman gain |
+| $R, \mathbf t$ | Rotation and shift between two scans |
+| $l=\log\frac{p}{1-p}$ | Log-odds of a map cell |
+| $w^{(i)}, N_{eff}$ | Weight of a particle, and effective number of particles |
+
 ## Tracking errors
 
 | Symbol | Meaning | Positive when |
@@ -86,19 +114,24 @@ Some letters are standard in more than one field. Their meaning depends on the p
 | Symbol | Meanings |
 | --- | --- |
 | $A, B$ | State-space matrices, frontal area ($A$), constant of the Magic Formula ($B$) |
-| $R$ | Turning radius, rotation matrix, LQR input weight, measurement noise covariance |
+| $R$ | Turning radius, rotation matrix, LQR input weight, covariance of the measurement |
 | $K$ | LQR feedback gain, Kalman gain |
 | $P$ | Center of the rear axle, Riccati solution, state covariance |
 | $H$ | Hamiltonian, QP Hessian, measurement Jacobian, Gauss–Newton matrix |
+| $f, g, h$ | Costs in A\*, motion model ($f$), gradient ($\mathbf g$), measurement model ($h$) |
+| $b$ | Bias of the gyro, position of a beacon ($\mathbf b$) |
+| $c$ | Offset of a line, threshold of a robust kernel, cosine sum in scan matching |
+| $m$ | Mass, slope of a line, map cell, position of a landmark |
+| $J$ | Matrix of derivatives, total cost of LQR and MPC |
 | $\omega$ | Yaw rate, oscillation frequency |
 | $\lambda$ | Eigenvalue, fraction of the tire contact patch that slides, multiplier in Pontryagin's principle |
-| $\rho$ | Air density, smallest turning radius |
-| $\sigma$ | Real part of an eigenvalue, change of the curvature per meter |
-| $w$ | Width of the car, weight in a cost |
+| $\rho$ | Air density, smallest turning radius, robust kernel |
+| $\sigma$ | Real part of an eigenvalue, change of the curvature per meter, standard deviation |
+| $w$ | Width of the car, weight in a cost, weight of a particle or a measurement |
 | $\alpha$ | Goal-point angle in Pure Pursuit, tire slip angle |
-| $s$ | Distance along a path, Laplace variable, amount by which a soft constraint is exceeded |
+| $s$ | Distance along a path, Laplace variable, amount by which a soft constraint is exceeded, squared error, sine sum in scan matching |
 | $u$ | Forward velocity of $P$ in the velocity formula, motor command, input in general |
 | $V$ | Velocity vector, cost-to-go |
-| $T$ | Time constant of the motor, period of an oscillation, duration of a lane change, driving time |
-| $N$ | Gear ratio, MPC horizon |
+| $T$ | Time constant of the motor, period of an oscillation, duration of a lane change, driving time, averaging time, transformation matrix |
+| $N$ | Gear ratio, MPC horizon, gyro noise, number of particles |
 | $k$ | Step number, Stanley gain |

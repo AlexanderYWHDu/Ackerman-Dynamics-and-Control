@@ -30,7 +30,7 @@ const CHAPTERS = [
     id: 'slam', name: 'SLAM', figure: 'matching',
     caption: 'Scan matching moves one lidar scan until it fits the other.',
     text: 'Odometry, the EKF, scan matching and pose graph optimization.',
-    links: [['State estimation', '/slam/state-estimation'], ['SLAM', '/slam/slam']]
+    links: [['Odometry', '/slam/odometry'], ['Kalman filter', '/slam/state-estimation'], ['SLAM', '/slam/slam']]
   }
 ]
 </script>
